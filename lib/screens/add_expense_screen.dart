@@ -154,48 +154,56 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         title: Text(widget.existingExpense != null ? 'Edit Expense' : 'Add Expense'),
       ),
-      body: Form(
-        key: _formKey,
-        child: Stepper(
-          currentStep: _currentStep,
-          onStepContinue: () {
-            if (_currentStep < 4) {
-              if (_validateStep()) setState(() => _currentStep++);
-            } else {
-              _submit();
-            }
-          },
-          onStepCancel: () {
-            if (_currentStep > 0) setState(() => _currentStep--);
-          },
-          controlsBuilder: (_, details) => Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Row(
-              children: [
-                FilledButton(
-                  onPressed: details.onStepContinue,
-                  child: Text(_currentStep == 4 ? 'Save' : 'Continue'),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+          child: Form(
+            key: _formKey,
+            child: Stepper(
+              currentStep: _currentStep,
+              onStepContinue: () {
+                if (_currentStep < 4) {
+                  if (_validateStep()) setState(() => _currentStep++);
+                } else {
+                  _submit();
+                }
+              },
+              onStepCancel: () {
+                if (_currentStep > 0) setState(() => _currentStep--);
+              },
+              controlsBuilder: (_, details) => Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.start,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton(
+                      onPressed: details.onStepContinue,
+                      child: Text(_currentStep == 4 ? 'Save' : 'Continue'),
+                    ),
+                    if (_currentStep > 0)
+                      TextButton(
+                        onPressed: details.onStepCancel,
+                        child: const Text('Back'),
+                      ),
+                  ],
                 ),
-                if (_currentStep > 0) ...[
-                  const SizedBox(width: 12),
-                  TextButton(
-                    onPressed: details.onStepCancel,
-                    child: const Text('Back'),
-                  ),
-                ],
+              ),
+              steps: [
+                _buildStepTitle(),
+                _buildStepAmount(),
+                _buildStepDate(),
+                _buildStepContacts(),
+                _buildStepPreview(),
               ],
             ),
           ),
-          steps: [
-            _buildStepTitle(),
-            _buildStepAmount(),
-            _buildStepDate(),
-            _buildStepContacts(),
-            _buildStepPreview(),
-          ],
         ),
       ),
     );
@@ -230,19 +238,20 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     return Step(
       title: const Text('Amount'),
       content: Consumer<CurrencyProvider>(
-        builder: (_, cp, __) => Column(
+        builder: (context, cp, __) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Expanded(
-                  flex: 2,
+                  flex: 3,
                   child: TextFormField(
                     controller: _amountController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Amount',
                       hintText: '0.00',
+                      isDense: true,
                     ),
                     validator: (v) {
                       final n = double.tryParse(v ?? '');
@@ -253,12 +262,21 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Expanded(
+                SizedBox(
+                  width: MediaQuery.sizeOf(context).width < 360 ? 140 : 170,
                   child: DropdownButtonFormField<Currency>(
                     value: cp.currency,
-                    decoration: const InputDecoration(labelText: 'Currency'),
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Currency', isDense: true),
                     items: Currency.all
-                        .map((c) => DropdownMenuItem(value: c, child: Text('${c.symbol} ${c.code}')))
+                        .map((c) => DropdownMenuItem(
+                              value: c,
+                              child: Text(
+                                '${c.symbol} ${c.code}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ))
                         .toList(),
                     onChanged: (v) => v != null ? cp.setCurrency(v) : null,
                   ),
